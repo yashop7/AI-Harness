@@ -1,16 +1,47 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { parseArgs } from "node:util";
+import { config } from "dotenv";
+import { fileURLToPath } from "node:url";
 
-const client = new Anthropic({
-  apiKey: process.env["ANTHROPIC_API_KEY"] // This is the default and can be omitted
+
+config({
+  path: fileURLToPath(new URL("../.env", import.meta.url)),
+  quiet: true,
 });
 
-const betaMessage = await client.beta.messages.create({
+
+
+const {values } = parseArgs({
+  options : {
+    prompt : {type : "string" , short : "p"},
+    model : {type :"string" , default : "claude-sonnet-5", short: "-m"}
+  }
+})
+
+
+if(!values.prompt){
+  console.error("Please provide some prompt");
+  process.exit(1);
+}
+
+
+const client = new Anthropic({apiKey: process.env["ANTHROPIC_API_KEY"]});
+
+const stream = client.messages.stream({
   max_tokens: 1024,
-  messages: [{ content: "Hello, world", role: "user" }],
-  model: "claude-opus-5-5"
+  messages: [{ content: values.prompt, role: "user" }],
+  model: values.model
 });
 
-console.log(betaMessage.id);
 
+for await(const event of stream){
+  if(event.type === "content_block_delta" && event.delta.type == "text_delta"){
+    process.stdout.write(event.delta.text);
+  }
+}
 
-const {values } = parseArgs
+const final  = await stream.finalMessage();
+console.log(final);
+console.log(final.usage.input_tokens);
+console.log(final.usage.output_tokens);
+console.log(final.stop_reason);
