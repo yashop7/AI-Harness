@@ -40,7 +40,7 @@ export type StreamOptions = {
   model: string;
   system?: string; // system prompt
   tools?:ToolSpec[]
-  max_tokens : number;
+  max_tokens? : number;
 };
 
 // OUR Provider can be any model

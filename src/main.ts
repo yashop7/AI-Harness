@@ -25,23 +25,26 @@ if(!values.prompt){
 }
 
 
-const client = new Anthropic({apiKey: process.env["ANTHROPIC_API_KEY"]});
-
-const stream = client.messages.stream({
-  max_tokens: 1024,
-  messages: [{ content: values.prompt, role: "user" }],
-  model: values.model
-});
 
 
-for await(const event of stream){
-  if(event.type === "content_block_delta" && event.delta.type == "text_delta"){
-    process.stdout.write(event.delta.text);
-  }
-}
 
-const final  = await stream.finalMessage();
-console.log(final);
-console.log(final.usage.input_tokens);
-console.log(final.usage.output_tokens);
-console.log(final.stop_reason);
+// const client = new Anthropic({apiKey: process.env["ANTHROPIC_API_KEY"]});
+
+// const stream = client.messages.stream({
+//   max_tokens: 1024,
+//   messages: [{ content: values.prompt, role: "user" }],
+//   model: values.model
+// });
+
+
+// for await(const event of stream){
+//   if(event.type === "content_block_delta" && event.delta.type == "text_delta"){
+//     process.stdout.write(event.delta.text);
+//   }
+// }
+
+// const final  = await stream.finalMessage();
+// console.log(final);
+// console.log(final.usage.input_tokens);
+// console.log(final.usage.output_tokens);
+// console.log(final.stop_reason);
