@@ -2,6 +2,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { parseArgs } from "node:util";
 import { config } from "dotenv";
 import { fileURLToPath } from "node:url";
+import { getProvider } from "./providers";
+import type { Message } from "./types";
 
 
 config({
@@ -10,11 +12,12 @@ config({
 });
 
 
-
+//Use -- for full option names and - for one-letter short names:
 const {values } = parseArgs({
   options : {
     prompt : {type : "string" , short : "p"},
-    model : {type :"string" , default : "claude-sonnet-5", short: "-m"}
+    provider : {type : "string" , default : "anthropic"},
+    model : {type :"string" , short: "m"}
   }
 })
 
@@ -23,6 +26,24 @@ if(!values.prompt){
   console.error("Please provide some prompt");
   process.exit(1);
 }
+
+
+const provider  = getProvider(values.provider);
+const model = values.model ?? provider.defaultModel;
+const messages : Message[] = [{role : "user", content : values.prompt}];
+
+// Now we have to call stream
+
+for await(const event of provider.stream({messages, model})){
+  if(event.type == "text_delta"){
+    process.stdout.write(event.delta);
+  }else{
+    const {usage, stopReason} = event.message;
+    console.log(`\n\n ${provider.name} ... ${model} ... ${usage.input} ... ${usage.output}`);
+  }
+}
+
+
 
 
 
