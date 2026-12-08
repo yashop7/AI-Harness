@@ -92,7 +92,7 @@ export function createOpenAICompact(name: string, baseURL: string, apiKey: strin
                     role: "assistant",
                     usage,
                     stopReason,
-                    content: [{ type: "text", text }]
+                    content
                 }
             }
         }

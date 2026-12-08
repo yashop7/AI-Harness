@@ -36,29 +36,37 @@ const messages: Message[] = [{ role: "user", content: values.prompt }];
 // Now we have to call stream
 
 
-export async function callModel() : Promise<AssistantMessage> {
-  for await (const event of provider.stream({messages, model, tools})){
-      if (event.type == "text_delta") {
-        process.stdout.write(event.delta);
-      } else {
-        const { usage, stopReason } = event.message;
-        console.log(`\n\n ${provider.name} ... ${model} ... ${usage.input} ... ${usage.output}`);
-      }
+export async function callModel(): Promise<AssistantMessage> {
+  for await (const event of provider.stream({ messages, model, tools })) {
+    if (event.type == "text_delta") {
+      process.stdout.write(event.delta);
+    } else {
+      const { usage, stopReason } = event.message;
+      console.log(`\n\n ${provider.name} ... ${model} ... ${usage.input} ... ${usage.output}`);
+      return event.message;
+    }
   }
   throw new Error(" Stream ended without a done event");
 }
 
-const first = await callModel();
-messages.push(first);
 
-// Then we will call the Tool
-if(first.stopReason === "toolUse"){
-  // we will call the tool
-  for(const block of first.content){
-    if(block.type != "toolCall") continue;
-    console.log(`${block.name} (${JSON.stringify(block.arguments)}`);
-    const result = await readTool
+try {
+  const first = await callModel();
+  messages.push(first);
+
+  if (first.stopReason === "toolUse") {
+    for (const block of first.content) {
+      if (block.type != "toolCall") continue;
+      console.log(`${block.name} (${JSON.stringify(block.arguments)}`);
+      const result = await readTool.execute(block.arguments);
+      messages.push({ role: "toolResult", toolCallId: block.id, toolName: block.name, content: result, isError: false })
+    }
+
+    messages.push(await callModel());
   }
+}
+catch (err) {
+  console.error("Model call failed:", (err as Error).message);
 }
 
 
