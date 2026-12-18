@@ -22,7 +22,7 @@ export type AgentOptions = {
 export async function runAgent(opts: AgentOptions): Promise<void> {
     const { provider, model, system, tools, messages, onEvent } = opts;
 
-    const maxTurns = opts.maxTurns ?? 20;
+    const maxTurns = opts.maxTurns ?? 100;
     const push = (message: Message) => {
         messages.push(message);
         onEvent(({ type: "message", message }));
@@ -63,7 +63,6 @@ export async function runAgent(opts: AgentOptions): Promise<void> {
             onEvent({type:"tool_end", call, result, isError});
             push({role:"toolResult", toolCallId:call.id, toolName: call.name, content: result, isError})
         }
-        throw new Error(`Hit the max Turm limit: ${maxTurns}`)
-
     }
+    throw new Error(`Hit the max turn limit: ${maxTurns}`)
 }

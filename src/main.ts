@@ -5,13 +5,15 @@ import { fileURLToPath } from "node:url";
 import { getProvider } from "./providers";
 import type { Message, AssistantMessage } from "./types";
 import { readTool } from "./tools/read";
+import { bashTool } from "./tools/bash";
+import { runAgent } from "./agent/loop";
 
 config({
   path: fileURLToPath(new URL("../.env", import.meta.url)),
   quiet: true,
 });
 
-const tools = [readTool];
+const tools = [readTool, bashTool];
 
 //Use -- for full option names and - for one-letter short names:
 const { values } = parseArgs({
@@ -33,7 +35,30 @@ const provider = getProvider(values.provider);
 const model = values.model ?? provider.defaultModel;
 const messages: Message[] = [{ role: "user", content: values.prompt }];
 
-// Now we have to call stream
+
+
+await runAgent({
+  provider,
+  model,
+  tools,
+  messages,
+  onEvent(event) {
+    if (event.type === "text") process.stdout.write(event.delta);
+    else if (event.type == "tool_start") console.log(`\n ${event.call.name}`);
+    else if (event.type == "tool_end") {
+      const lines = event.result.split("\n").length;
+      console.log(`\n ${event.isError ? event.result : lines}`);
+    } else if (event.type === "turn_end") {
+      const { usage, stopReason } = event.message;
+      console.log(
+        `\n\n  ${provider.name} ... ${model} ... ${usage.input} ... ${usage.output} ... ${stopReason}`,
+      );
+    }
+  },
+});
+
+
+
 
 
 export async function callModel(): Promise<AssistantMessage> {
@@ -50,24 +75,24 @@ export async function callModel(): Promise<AssistantMessage> {
 }
 
 
-try {
-  const first = await callModel();
-  messages.push(first);
+// try {
+//   const first = await callModel();
+//   messages.push(first);
 
-  if (first.stopReason === "toolUse") {
-    for (const block of first.content) {
-      if (block.type != "toolCall") continue;
-      console.log(`${block.name} (${JSON.stringify(block.arguments)}`);
-      const result = await readTool.execute(block.arguments);
-      messages.push({ role: "toolResult", toolCallId: block.id, toolName: block.name, content: result, isError: false })
-    }
+//   if (first.stopReason === "toolUse") {
+//     for (const block of first.content) {
+//       if (block.type != "toolCall") continue;
+//       console.log(`${block.name} (${JSON.stringify(block.arguments)}`);
+//       const result = await readTool.execute(block.arguments);
+//       messages.push({ role: "toolResult", toolCallId: block.id, toolName: block.name, content: result, isError: false })
+//     }
 
-    messages.push(await callModel());
-  }
-}
-catch (err) {
-  console.error("Model call failed:", (err as Error).message);
-}
+//     messages.push(await callModel());
+//   }
+// }
+// catch (err) {
+//   console.error("Model call failed:", (err as Error).message);
+// }
 
 
 

@@ -457,3 +457,7 @@ role chunk → content / tool_calls chunks* → finish_reason chunk → usage ch
 OURS
 text_delta* → done (exactly once, last)
 ```
+
+## Harness Development
+
+The harness built on top of this streaming layer simplifies agent‑tool interactions. It automatically accumulates partial deltas, reconstructs tool arguments, and surfaces a unified `StreamEvent` stream (`text_delta` followed by a single `done`). This enables clean separation between UI rendering and business logic, and makes it trivial to plug in new providers or custom tooling.
