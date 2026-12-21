@@ -6,6 +6,12 @@ import { getProvider } from "./providers";
 import type { Message, AssistantMessage } from "./types";
 import { readTool } from "./tools/read";
 import { bashTool } from "./tools/bash";
+import { writeTool } from "./tools/write";
+import { editTool } from "./tools/edit";
+import { grepTool } from "./tools/grep";
+import { globTool } from "./tools/glob";
+import { headTool } from "./tools/head";
+import { tailTool } from "./tools/tail";
 import { runAgent } from "./agent/loop";
 
 config({
@@ -13,7 +19,7 @@ config({
   quiet: true,
 });
 
-const tools = [readTool, bashTool];
+const tools = [readTool, writeTool, editTool, grepTool, globTool, headTool, tailTool, bashTool];
 
 //Use -- for full option names and - for one-letter short names:
 const { values } = parseArgs({
